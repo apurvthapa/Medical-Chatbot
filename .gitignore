@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Virtual environment
+chatbot/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+~$*

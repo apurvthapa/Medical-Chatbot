@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MedAssist — AI Health Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #f0f4f8;
+    --surface:   #ffffff;
+    --panel:     #e8eff6;
+    --teal:      #2a7f7f;
+    --teal-lt:   #3a9a9a;
+    --teal-pale: #d4ebeb;
+    --ink:       #1a2b3c;
+    --ink-2:     #4a6070;
+    --ink-3:     #8fa5b5;
+    --red:       #c94040;
+    --border:    #dce8f0;
+    --radius:    14px;
+    --shadow:    0 2px 16px rgba(42,127,127,0.08);
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--teal);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; }
+
+  .logo-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+  }
+
+  .logo-text span { color: var(--teal); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .session-badge {
+    font-size: 12px;
+    color: var(--ink-3);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 300;
+    letter-spacing: 0.3px;
+  }
+
+  .new-chat-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--teal);
+    background: var(--teal-pale);
+    border: none;
+    padding: 7px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.12s;
+  }
+  .new-chat-btn:hover { background: #c0dede; transform: translateY(-1px); }
+
+  /* ── LAYOUT ── */
+  .layout {
+    flex: 1;
+    display: flex;
+    max-width: 1100px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 28px 24px;
+    gap: 24px;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sidebar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .sidebar-card h3 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 12px;
+  }
+
+  .disclaimer {
+    font-size: 12px;
+    color: var(--ink-2);
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  .disclaimer strong { color: var(--red); font-weight: 500; }
+
+  .quick-q-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .quick-q {
+    font-size: 12.5px;
+    color: var(--teal);
+    background: var(--teal-pale);
+    border: 1px solid #c0dede;
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    line-height: 1.4;
+    transition: background 0.15s, transform 0.1s;
+    text-align: left;
+  }
+  .quick-q:hover { background: #b8d8d8; transform: translateX(3px); }
+
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #5cb85c;
+    flex-shrink: 0;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.5; }
+  }
+
+  /* ── MAIN CHAT ── */
+  .chat-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  /* ── MESSAGES ── */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 28px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 420px;
+    max-height: calc(100vh - 280px);
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 5px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── WELCOME SCREEN ── */
+  .welcome {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px;
+    gap: 14px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .welcome-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--teal-pale);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+
+  .welcome-icon svg { width: 34px; height: 34px; }
+
+  .welcome h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: var(--ink);
+    letter-spacing: -0.4px;
+  }
+
+  .welcome p {
+    font-size: 14px;
+    color: var(--ink-2);
+    font-weight: 300;
+    max-width: 320px;
+    line-height: 1.6;
+  }
+
+  /* ── MESSAGE BUBBLES ── */
+  .msg {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .avatar.ai  { background: var(--teal); color: #fff; }
+  .avatar.usr { background: var(--ink); color: #fff; }
+
+  .bubble {
+    max-width: 72%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  .msg.ai  .bubble {
+    background: var(--panel);
+    color: var(--ink);
+    border-bottom-left-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .msg.user .bubble {
+    background: var(--teal);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .bubble-time {
+    font-size: 11px;
+    color: var(--ink-3);
+    margin-top: 4px;
+    text-align: right;
+  }
+
+  .msg.user .bubble-time { text-align: left; color: rgba(255,255,255,0.65); }
+
+  /* ── TYPING INDICATOR ── */
+  .typing-bubble {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 14px 18px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+    width: fit-content;
+  }
+
+  .typing-bubble span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--teal-lt);
+    display: block;
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+
+  .typing-bubble span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-bubble span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30%            { transform: translateY(-6px); }
+  }
+
+  /* ── INPUT AREA ── */
+  .input-area {
+    border-top: 1px solid var(--border);
+    padding: 16px 20px;
+    background: var(--surface);
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    transition: border-color 0.18s;
+  }
+
+  .input-row:focus-within {
+    border-color: var(--teal-lt);
+    box-shadow: 0 0 0 3px rgba(42,127,127,0.08);
+  }
+
+  #user-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--ink);
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+    max-height: 120px;
+    min-height: 22px;
+  }
+
+  #user-input::placeholder { color: var(--ink-3); }
+
+  .send-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--teal);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.12s;
+  }
+
+  .send-btn:hover:not(:disabled) { background: var(--teal-lt); transform: scale(1.05); }
+  .send-btn:disabled { background: var(--border); cursor: not-allowed; }
+  .send-btn svg { width: 16px; height: 16px; }
+
+  .input-hint {
+    font-size: 11px;
+    color: var(--ink-3);
+    margin-top: 8px;
+    text-align: center;
+    font-weight: 300;
+  }
+
+  /* ── SESSION TIMER BAR ── */
+  .timer-bar {
+    height: 3px;
+    background: var(--teal-pale);
+    position: relative;
+  }
+  .timer-bar-fill {
+    height: 100%;
+    background: var(--teal);
+    width: 100%;
+    transition: width 1s linear, background 0.5s;
+  }
+  .timer-bar-fill.warning { background: #e09a30; }
+  .timer-bar-fill.critical { background: var(--red); }
+
+  /* ── SESSION WARNING BANNER ── */
+  .session-warning {
+    background: #fff8ed;
+    border-bottom: 1px solid #f0d080;
+    padding: 9px 20px;
+    font-size: 12.5px;
+    color: #7a5500;
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+  .session-warning.show { display: flex; }
+  .extend-btn {
+    margin-left: auto;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+    background: #c88a1a;
+    border: none;
+    padding: 4px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .extend-btn:hover { background: #b07010; }
+
+  /* ── TIMER PILL IN HEADER ── */
+  .timer-pill {
+    font-size: 12px; font-weight: 400; color: var(--ink-3);
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 20px; letter-spacing: 0.2px;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s, background 0.3s, border-color 0.3s;
+  }
+  .timer-pill.warning { color: #7a5500; background: #fff8ed; border-color: #f0d080; }
+  .timer-pill.critical { color: var(--red); background: #fff0f0; border-color: #f5b0b0; }
+
+  /* ── ERROR TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--red);
+    color: #fff;
+    font-size: 13px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    transition: transform 0.3s ease;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 2a8 8 0 100 16A8 8 0 0010 2z" stroke="#fff" stroke-width="1.4"/>
+        <path d="M10 6v4l2.5 2.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M7 10h6M10 7v6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="logo-text">Med<span>Assist</span></span>
+  </div>
+  <div class="header-right">
+    <span class="session-badge" id="session-display">Session: —</span>
+    <span class="timer-pill" id="timer-pill">10:00</span>
+    <button class="new-chat-btn" onclick="newSession()">+ New session</button>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-card">
+      <h3>API status</h3>
+      <div class="status-row">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Checking…</span>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <h3>Find a specialist</h3>
+      <div class="quick-q-list">
+        <button class="quick-q" onclick="sendQuick('I want to look for an ENT specialist')">ENT specialist</button>
+        <button class="quick-q" onclick="sendQuick('I want to look for a general physician')">General physician</button>
+        <button class="quick-q" onclick="sendQuick('I want to look for an ophthalmologist')">Ophthalmologist</button>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <h3>Disclaimer</h3>
+      <p class="disclaimer">
+        <strong>Not a substitute for professional advice.</strong> MedAssist provides general health information only. Always consult a qualified healthcare provider for medical decisions.
+      </p>
+    </div>
+
+  </aside>
+
+  <!-- CHAT -->
+  <div class="chat-wrap">
+    <div class="timer-bar"><div class="timer-bar-fill" id="timer-bar-fill"></div></div>
+    <div class="session-warning" id="session-warning">
+      Session expires in <strong id="warning-countdown">1:00</strong> — your chat history will be cleared.
+      <button class="extend-btn" onclick="extendSession()">Keep session alive</button>
+    </div>
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">
+          <svg viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="17" cy="17" r="15" stroke="#2a7f7f" stroke-width="1.5"/>
+            <path d="M17 10v7l4 4" stroke="#2a7f7f" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M11 17h12M17 11v12" stroke="#2a7f7f" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>How can I help you today?</h2>
+        <p>Ask me anything about symptoms, medications, general wellness, or when to seek medical care.</p>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <textarea id="user-input" rows="1" placeholder="Describe your symptoms or ask a health question…" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send">
+          <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 8l12-6-6 12-2-4-4-2z" fill="#fff"/>
+          </svg>
+        </button>
+      </div>
+      <p class="input-hint">Press Enter to send · Shift+Enter for new line</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const API_BASE = 'http://localhost:8000';
+  let sessionId = generateSessionId();
+  let isLoading = false;
+
+  // ── SESSION TIMER ──────────────────────────────────────────────
+  const SESSION_DURATION = 10 * 60;   // 10 minutes in seconds
+  const WARN_AT          = 60;        // warn when 60s remain
+  let secondsLeft = SESSION_DURATION;
+  let timerInterval = null;
+
+  function generateSessionId() {
+    return 'sess_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  }
+
+  function updateTimerUI() {
+    const pct = (secondsLeft / SESSION_DURATION) * 100;
+    const fill = document.getElementById('timer-bar-fill');
+    const pill = document.getElementById('timer-pill');
+    const warn = document.getElementById('session-warning');
+    const warnCount = document.getElementById('warning-countdown');
+
+    fill.style.width = pct + '%';
+    pill.textContent = formatTime(secondsLeft);
+
+    if (secondsLeft <= WARN_AT) {
+      fill.className = 'timer-bar-fill critical';
+      pill.className = 'timer-pill critical';
+      warn.classList.add('show');
+      warnCount.textContent = formatTime(secondsLeft);
+    } else if (secondsLeft <= SESSION_DURATION * 0.3) {
+      fill.className = 'timer-bar-fill warning';
+      pill.className = 'timer-pill warning';
+    } else {
+      fill.className = 'timer-bar-fill';
+      pill.className = 'timer-pill';
+    }
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    secondsLeft = SESSION_DURATION;
+    document.getElementById('session-warning').classList.remove('show');
+    updateTimerUI();
+    timerInterval = setInterval(() => {
+      secondsLeft--;
+      updateTimerUI();
+      if (secondsLeft <= 0) {
+        clearInterval(timerInterval);
+        expireSession();
+      }
+    }, 1000);
+  }
+
+  function extendSession() {
+    startTimer();
+  }
+
+  function expireSession() {
+    // Show warning toast, then auto-start a new session after 2s
+    showToast('Session expired — starting a new session automatically…', 4000);
+    setTimeout(() => {
+      newSession();
+    }, 2000);
+  }
+
+  function newSession() {
+    sessionId = generateSessionId();
+    document.getElementById('session-display').textContent = 'Session: ' + sessionId.slice(5);
+    document.getElementById('session-warning').classList.remove('show');
+    const msgs = document.getElementById('messages');
+    msgs.innerHTML = `
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">
+          <svg viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="17" cy="17" r="15" stroke="#2a7f7f" stroke-width="1.5"/>
+            <path d="M11 17h12M17 11v12" stroke="#2a7f7f" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>How can I help you today?</h2>
+        <p>Ask me anything about symptoms, medications, general wellness, or when to seek medical care.</p>
+      </div>`;
+    startTimer();
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function sendQuick(text) {
+    document.getElementById('user-input').value = text;
+    sendMessage();
+  }
+
+  function now() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function appendMessage(role, text) {
+    const welcome = document.getElementById('welcome');
+    if (welcome) welcome.remove();
+
+    const msgs = document.getElementById('messages');
+    const isAI = role === 'ai';
+
+    const div = document.createElement('div');
+    div.className = `msg ${isAI ? 'ai' : 'user'}`;
+    div.innerHTML = `
+      <div class="avatar ${isAI ? 'ai' : 'usr'}">${isAI ? 'M' : 'U'}</div>
+      <div>
+        <div class="bubble">${escapeHtml(text)}</div>
+        <div class="bubble-time">${now()}</div>
+      </div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function showTyping() {
+    const msgs = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'msg ai';
+    div.id = 'typing-msg';
+    div.innerHTML = `
+      <div class="avatar ai">M</div>
+      <div class="typing-bubble"><span></span><span></span><span></span></div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-msg');
+    if (t) t.remove();
+  }
+
+  function showToast(msg, duration = 3500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br>');
+  }
+
+  async function sendMessage() {
+    if (isLoading) return;
+    const input = document.getElementById('user-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+
+    appendMessage('user', text);
+    startTimer();  // reset timer on activity
+
+    isLoading = true;
+    document.getElementById('send-btn').disabled = true;
+    showTyping();
+
+    try {
+      const res = await fetch(`${API_BASE}/chatbot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId, user_input: text }),
+      });
+
+      if (!res.ok) throw new Error(`API error ${res.status}`);
+      const data = await res.json();
+      removeTyping();
+      appendMessage('ai', data.ai_message);
+
+    } catch (err) {
+      removeTyping();
+      showToast('Could not reach the API. Is the server running on port 8000?');
+    } finally {
+      isLoading = false;
+      document.getElementById('send-btn').disabled = false;
+      input.focus();
+    }
+  }
+
+  async function checkHealth() {
+    const dot  = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    try {
+      const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(3000) });
+      if (res.ok) {
+        dot.style.background = '#5cb85c';
+        text.textContent = 'API online';
+      } else {
+        throw new Error();
+      }
+    } catch {
+      dot.style.background = '#c94040';
+      dot.style.animation = 'none';
+      text.textContent = 'API offline';
+    }
+  }
+
+  // Init
+  document.getElementById('session-display').textContent = 'Session: ' + sessionId.slice(5);
+  startTimer();
+  checkHealth();
+  setInterval(checkHealth, 30000);
+  document.getElementById('user-input').focus();
+</script>
+</body>
+</html>
